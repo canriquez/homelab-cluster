@@ -13,3 +13,4 @@ resources:
   - secrets/github-secret.yaml
   - secrets/image-automation-git-secret.yaml
   - secrets/ghcr-flux-system-secret.yaml
+  - secrets/telegram-bot-secret.yaml
