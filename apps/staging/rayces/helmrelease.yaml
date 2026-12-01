@@ -101,3 +101,5 @@ spec:
       enabled: false
       metrics:
         enabled: false
+    telegramBot:
+      username: "RaycesAppBot"
