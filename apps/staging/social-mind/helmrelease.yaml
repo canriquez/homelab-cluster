@@ -4,10 +4,6 @@ metadata:
   name: social-mind
   namespace: social-mind-production
 spec:
-  # Suspended on purpose for the first deploy: the dev data (social_mind_development + media) is
-  # copied into social_mind_production BEFORE the app runs its migrations. Cutover step 6 in
-  # docs/apps/social-mind/production-deploy.md removes this line (or: flux resume helmrelease).
-  suspend: true
   interval: 5m
   chart:
     spec:
