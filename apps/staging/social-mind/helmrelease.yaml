@@ -25,7 +25,6 @@ spec:
     global:
       namespace: social-mind-production
       secretName: social-mind-environment
-
     # Own database `social_mind_production` (owner role `socialmind`) on the rayces-db-prod
     # CNPG server. NEVER the rayces database (raycesv3_production): only the server and its
     # R2 backups are shared. Credentials: social-mind-db-connection (basic-auth, SOPS) in
@@ -38,16 +37,14 @@ spec:
       secretName: social-mind-db-connection
       userKey: username
       passwordKey: password
-
     postgres:
       enabled: false
-
     redis:
       enabled: true
       storage: 2Gi
       maxmemory: 192mb
       auth:
-        enabled: true          # REDIS_PASSWORD from social-mind-environment
+        enabled: true # REDIS_PASSWORD from social-mind-environment
       resources:
         requests:
           memory: "96Mi"
@@ -55,7 +52,6 @@ spec:
         limits:
           memory: "384Mi"
           cpu: "300m"
-
     # Initial tags = the full-sha tag of the last successful build.yml run on main
     # (91541ab, 2026-12-16). Image automation replaces them with the newest
     # <YYYYMMDDHHMMSS>-<sha> tag on its first run.
@@ -67,7 +63,7 @@ spec:
         pullSecret: ghcr-credentials
       worker:
         repository: ghcr.io/canriquez/social-mind-worker
-        tag: "91541abc58e80158db3e1646d4310878f7ad4e71" # {"$imagepolicy": "flux-system:social-mind-worker:tag"}
+        tag: "20261216185825-91541ab" # {"$imagepolicy": "flux-system:social-mind-worker:tag"}
         pullPolicy: Always
         pullSecret: ghcr-credentials
       migrate:
@@ -75,24 +71,20 @@ spec:
         tag: "91541abc58e80158db3e1646d4310878f7ad4e71" # {"$imagepolicy": "flux-system:social-mind-db-migrate:tag"}
         pullPolicy: Always
         pullSecret: ghcr-credentials
-
     migrations:
       securityContext:
         runAsNonRoot: true
         allowPrivilegeEscalation: false
         capabilities:
           drop: ["ALL"]
-
     app:
       url: "https://social-mind.experientialabs.com"
       authMode: email
       enableDemoProvider: false
-
     # Login by emailed code: only these addresses can sign in (seed-users initContainer).
     auth:
       allowedEmails:
         - canriquez@gmail.com
-
     # Brevo (free plan, 300/day) from the authenticated domain experientialabs.com (DKIM brevo1/brevo2,
     # DMARC). SMTP_USER / SMTP_PASSWORD (Brevo SMTP key `social-mind-production`) come from
     # social-mind-environment (SOPS). Sender "Social Mind <noreply@experientialabs.com>" is verified in Brevo.
@@ -101,10 +93,8 @@ spec:
       port: 587
       starttls: true
       from: "Social Mind <noreply@experientialabs.com>"
-
     mailcatcher:
       enabled: false
-
     web:
       command: []
       nodeOptions: ""
@@ -127,7 +117,6 @@ spec:
         limits:
           memory: "1Gi"
           cpu: "1000m"
-
     worker:
       command: ["tsx", "--conditions=react-server", "src/worker/main.ts"]
       securityContext:
@@ -145,12 +134,10 @@ spec:
         limits:
           memory: "1Gi"
           cpu: "1000m"
-
     # PVC social-mind-media: local-path, ReadWriteOnce, helm.sh/resource-policy: keep
     # (single-node k3s; more nodes would need RWX or object storage).
     media:
       storage: 20Gi
-
     # Tunnel `social-mind` (credentials in secrets/tunnel-secret.yaml, key credentials.json).
     cloudflare:
       enabled: true
