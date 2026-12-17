@@ -54,7 +54,7 @@ spec:
     images:
       web:
         repository: ghcr.io/canriquez/social-mind
-        tag: "20261217011655-cd0c007" # {"$imagepolicy": "flux-system:social-mind:tag"}
+        tag: "20261217015712-791b2b8" # {"$imagepolicy": "flux-system:social-mind:tag"}
         pullPolicy: Always
         pullSecret: ghcr-credentials
       worker:
