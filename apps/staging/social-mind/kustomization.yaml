@@ -1,0 +1,15 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# No top-level namespace override — each resource sets its own namespace
+# (GitRepository, image automation and the Flux-side credentials live in flux-system;
+# everything else in social-mind-production).
+resources:
+  - namespace.yaml
+  - gitrepository.yaml
+  - helmrelease.yaml
+  - image-automation.yaml
+  - secrets/environment-secret.yaml
+  - secrets/ghcr-secret.yaml
+  - secrets/tunnel-secret.yaml
+  - secrets/github-secret.yaml
+  - secrets/ghcr-flux-system-secret.yaml

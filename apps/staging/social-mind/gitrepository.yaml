@@ -1,0 +1,14 @@
+# Source of the Social Mind Helm chart (charts/social-mind). Private repo → secretRef
+# (basic auth username/password-PAT, same pattern as rayces-v3).
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: social-mind
+  namespace: flux-system
+spec:
+  interval: 1m
+  url: https://github.com/canriquez/social-mind
+  ref:
+    branch: main
+  secretRef:
+    name: github-social-mind-credentials

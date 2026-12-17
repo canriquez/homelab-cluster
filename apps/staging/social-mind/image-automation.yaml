@@ -1,0 +1,115 @@
+# Image automation for Social Mind. Images are pushed by social-mind's
+# .github/workflows/build.yml on every push to main with tags
+# <sha>, <YYYYMMDDHHMMSS>-<shortsha> and latest. The policies below pick the newest
+# timestamp tag (same scheme as rayces).
+#
+# Write-back reuses the `homelab-cluster-write` GitRepository (and its
+# `flux-write-credentials` deploy key) defined in apps/staging/rayces/image-automation.yaml —
+# same repo, same branch; not duplicated here to avoid a name clash.
+---
+apiVersion: image.toolkit.fluxcd.io/v1beta2
+kind: ImageRepository
+metadata:
+  name: social-mind
+  namespace: flux-system
+spec:
+  image: ghcr.io/canriquez/social-mind
+  interval: 1m
+  secretRef:
+    name: ghcr-social-mind-flux-credentials
+---
+apiVersion: image.toolkit.fluxcd.io/v1beta2
+kind: ImageRepository
+metadata:
+  name: social-mind-worker
+  namespace: flux-system
+spec:
+  image: ghcr.io/canriquez/social-mind-worker
+  interval: 1m
+  secretRef:
+    name: ghcr-social-mind-flux-credentials
+---
+# Liquibase migrations image (initContainer `migrate`). Built by the same workflow, same tags.
+# Must track the app: a web/worker image with a new drizzle/*.sql needs the matching migrate image.
+apiVersion: image.toolkit.fluxcd.io/v1beta2
+kind: ImageRepository
+metadata:
+  name: social-mind-db-migrate
+  namespace: flux-system
+spec:
+  image: ghcr.io/canriquez/social-mind-db-migrate
+  interval: 1m
+  secretRef:
+    name: ghcr-social-mind-flux-credentials
+---
+# Tag format: YYYYMMDDHHMMSS-<sha>. `extract` pulls the timestamp; numerical asc = newest.
+apiVersion: image.toolkit.fluxcd.io/v1beta2
+kind: ImagePolicy
+metadata:
+  name: social-mind
+  namespace: flux-system
+spec:
+  imageRepositoryRef:
+    name: social-mind
+  filterTags:
+    pattern: '^(?P<ts>[0-9]+)-[a-f0-9]+$'
+    extract: '$ts'
+  policy:
+    numerical:
+      order: asc
+---
+apiVersion: image.toolkit.fluxcd.io/v1beta2
+kind: ImagePolicy
+metadata:
+  name: social-mind-worker
+  namespace: flux-system
+spec:
+  imageRepositoryRef:
+    name: social-mind-worker
+  filterTags:
+    pattern: '^(?P<ts>[0-9]+)-[a-f0-9]+$'
+    extract: '$ts'
+  policy:
+    numerical:
+      order: asc
+---
+apiVersion: image.toolkit.fluxcd.io/v1beta2
+kind: ImagePolicy
+metadata:
+  name: social-mind-db-migrate
+  namespace: flux-system
+spec:
+  imageRepositoryRef:
+    name: social-mind-db-migrate
+  filterTags:
+    pattern: '^(?P<ts>[0-9]+)-[a-f0-9]+$'
+    extract: '$ts'
+  policy:
+    numerical:
+      order: asc
+---
+# Commits new tags back to homelab-cluster (main), only under apps/staging/social-mind.
+apiVersion: image.toolkit.fluxcd.io/v1beta2
+kind: ImageUpdateAutomation
+metadata:
+  name: social-mind
+  namespace: flux-system
+spec:
+  interval: 1m
+  sourceRef:
+    kind: GitRepository
+    name: homelab-cluster-write
+  git:
+    checkout:
+      ref:
+        branch: main
+    commit:
+      author:
+        name: flux-image-automation
+        email: flux@experientialabs.net
+      messageTemplate: 'chore: update social-mind images'
+    push:
+      branch: main
+  update:
+    strategy: Setters
+    path: ./apps/staging/social-mind
