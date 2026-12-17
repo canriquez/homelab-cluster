@@ -58,7 +58,7 @@ spec:
     images:
       web:
         repository: ghcr.io/canriquez/social-mind
-        tag: "91541abc58e80158db3e1646d4310878f7ad4e71" # {"$imagepolicy": "flux-system:social-mind:tag"}
+        tag: "20261216190149-91541ab" # {"$imagepolicy": "flux-system:social-mind:tag"}
         pullPolicy: Always
         pullSecret: ghcr-credentials
       worker:
@@ -68,7 +68,7 @@ spec:
         pullSecret: ghcr-credentials
       migrate:
         repository: ghcr.io/canriquez/social-mind-db-migrate
-        tag: "91541abc58e80158db3e1646d4310878f7ad4e71" # {"$imagepolicy": "flux-system:social-mind-db-migrate:tag"}
+        tag: "20261216190458-91541ab" # {"$imagepolicy": "flux-system:social-mind-db-migrate:tag"}
         pullPolicy: Always
         pullSecret: ghcr-credentials
     migrations:
