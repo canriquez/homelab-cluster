@@ -48,3 +48,25 @@ spec:
       data:
         compression: gzip
     retentionPolicy: "30d"
+
+  # Additional app roles managed declaratively by CNPG (reconciled live by the instance
+  # manager; no Postgres restart). Existing role `raycesv3` (bootstrap.initdb owner) is NOT
+  # listed here on purpose, so CNPG never touches it.
+  managed:
+    roles:
+      # Social Mind (apps/staging/social-mind). Own database social_mind_production, owned by
+      # this role — created once with psql (operator 1.24 has no Database CRD; see
+      # docs/apps/social-mind/production-deploy.md). Never granted access to raycesv3_production.
+      - name: socialmind
+        ensure: present
+        comment: "Social Mind app role (owner of social_mind_production)"
+        login: true
+        superuser: false
+        createdb: false
+        createrole: false
+        inherit: true
+        replication: false
+        bypassrls: false
+        connectionLimit: -1
+        passwordSecret:
+          name: social-mind-db-role

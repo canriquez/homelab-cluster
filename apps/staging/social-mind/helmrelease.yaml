@@ -1,0 +1,164 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: social-mind
+  namespace: social-mind-production
+spec:
+  # Suspended on purpose for the first deploy: the dev data (social_mind_development + media) is
+  # copied into social_mind_production BEFORE the app runs its migrations. Cutover step 6 in
+  # docs/apps/social-mind/production-deploy.md removes this line (or: flux resume helmrelease).
+  suspend: true
+  interval: 5m
+  chart:
+    spec:
+      chart: charts/social-mind
+      # Re-render on every git revision, not only on Chart.yaml version bumps (same as rayces).
+      reconcileStrategy: Revision
+      sourceRef:
+        kind: GitRepository
+        name: social-mind
+        namespace: flux-system
+      interval: 1m
+  # Inline values = charts/social-mind/values.production.yaml (reference) + image tags managed
+  # by Flux image automation (setter comments below).
+  values:
+    global:
+      namespace: social-mind-production
+      secretName: social-mind-environment
+
+    # Own database `social_mind_production` (owner role `socialmind`) on the rayces-db-prod
+    # CNPG server. NEVER the rayces database (raycesv3_production): only the server and its
+    # R2 backups are shared. Credentials: social-mind-db-connection (basic-auth, SOPS) in
+    # database/app-secrets/prod/social-mind-connection-secret.yaml.
+    externalDb:
+      enabled: true
+      host: "rayces-db-prod-rw.rayces-db-prod.svc.cluster.local"
+      port: 5432
+      database: social_mind_production
+      secretName: social-mind-db-connection
+      userKey: username
+      passwordKey: password
+
+    postgres:
+      enabled: false
+
+    redis:
+      enabled: true
+      storage: 2Gi
+      maxmemory: 192mb
+      auth:
+        enabled: true          # REDIS_PASSWORD from social-mind-environment
+      resources:
+        requests:
+          memory: "96Mi"
+          cpu: "25m"
+        limits:
+          memory: "384Mi"
+          cpu: "300m"
+
+    # Initial tags = the full-sha tag of the last successful build.yml run on main
+    # (91541ab, 2026-12-16). Image automation replaces them with the newest
+    # <YYYYMMDDHHMMSS>-<sha> tag on its first run.
+    images:
+      web:
+        repository: ghcr.io/canriquez/social-mind
+        tag: "91541abc58e80158db3e1646d4310878f7ad4e71" # {"$imagepolicy": "flux-system:social-mind:tag"}
+        pullPolicy: Always
+        pullSecret: ghcr-credentials
+      worker:
+        repository: ghcr.io/canriquez/social-mind-worker
+        tag: "91541abc58e80158db3e1646d4310878f7ad4e71" # {"$imagepolicy": "flux-system:social-mind-worker:tag"}
+        pullPolicy: Always
+        pullSecret: ghcr-credentials
+      migrate:
+        repository: ghcr.io/canriquez/social-mind-db-migrate
+        tag: "91541abc58e80158db3e1646d4310878f7ad4e71" # {"$imagepolicy": "flux-system:social-mind-db-migrate:tag"}
+        pullPolicy: Always
+        pullSecret: ghcr-credentials
+
+    migrations:
+      securityContext:
+        runAsNonRoot: true
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop: ["ALL"]
+
+    app:
+      url: "https://social-mind.experientialabs.com"
+      authMode: email
+      enableDemoProvider: false
+
+    # Login by emailed code: only these addresses can sign in (seed-users initContainer).
+    auth:
+      allowedEmails:
+        - canriquez@gmail.com
+
+    # Brevo (free plan, 300/day) from the authenticated domain experientialabs.com (DKIM brevo1/brevo2,
+    # DMARC). SMTP_USER / SMTP_PASSWORD (Brevo SMTP key `social-mind-production`) come from
+    # social-mind-environment (SOPS). Sender "Social Mind <noreply@experientialabs.com>" is verified in Brevo.
+    smtp:
+      host: smtp-relay.brevo.com
+      port: 587
+      starttls: true
+      from: "Social Mind <noreply@experientialabs.com>"
+
+    mailcatcher:
+      enabled: false
+
+    web:
+      command: []
+      nodeOptions: ""
+      probes:
+        startup:
+          periodSeconds: 3
+          failureThreshold: 40
+      securityContext:
+        runAsUser: 1001
+        runAsNonRoot: true
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop: ["ALL"]
+        seccompProfile:
+          type: RuntimeDefault
+      resources:
+        requests:
+          memory: "256Mi"
+          cpu: "100m"
+        limits:
+          memory: "1Gi"
+          cpu: "1000m"
+
+    worker:
+      command: ["tsx", "--conditions=react-server", "src/worker/main.ts"]
+      securityContext:
+        runAsUser: 1001
+        runAsNonRoot: true
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop: ["ALL"]
+        seccompProfile:
+          type: RuntimeDefault
+      resources:
+        requests:
+          memory: "256Mi"
+          cpu: "50m"
+        limits:
+          memory: "1Gi"
+          cpu: "1000m"
+
+    # PVC social-mind-media: local-path, ReadWriteOnce, helm.sh/resource-policy: keep
+    # (single-node k3s; more nodes would need RWX or object storage).
+    media:
+      storage: 20Gi
+
+    # Tunnel `social-mind` (credentials in secrets/tunnel-secret.yaml, key credentials.json).
+    cloudflare:
+      enabled: true
+      replicas: 2
+      tunnel: social-mind
+      ingress:
+        appHostname: social-mind.experientialabs.com
+        # Public hosts of the DM automation links/PDFs (must match AUTODM_PUBLIC_HOSTS). The DNS of
+        # dm.elbot.ar moves from the social-mind-dev tunnel to this one at cutover.
+        extraHostnames:
+          - dm.elbot.ar

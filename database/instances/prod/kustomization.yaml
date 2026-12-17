@@ -6,3 +6,4 @@ resources:
   - backup-secret.yaml
   - cluster.yaml
   - scheduled-backup.yaml
+  - social-mind-role-secret.yaml
