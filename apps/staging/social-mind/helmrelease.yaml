@@ -59,7 +59,7 @@ spec:
         pullSecret: ghcr-credentials
       worker:
         repository: ghcr.io/canriquez/social-mind-worker
-        tag: "20261217101936-9678bf7" # {"$imagepolicy": "flux-system:social-mind-worker:tag"}
+        tag: "20261218230734-89ab217" # {"$imagepolicy": "flux-system:social-mind-worker:tag"}
         pullPolicy: Always
         pullSecret: ghcr-credentials
       migrate:
