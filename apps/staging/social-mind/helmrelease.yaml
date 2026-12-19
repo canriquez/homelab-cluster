@@ -64,7 +64,7 @@ spec:
         pullSecret: ghcr-credentials
       migrate:
         repository: ghcr.io/canriquez/social-mind-db-migrate
-        tag: "20261219014924-f8f9f73" # {"$imagepolicy": "flux-system:social-mind-db-migrate:tag"}
+        tag: "20261219020110-3419511" # {"$imagepolicy": "flux-system:social-mind-db-migrate:tag"}
         pullPolicy: Always
         pullSecret: ghcr-credentials
     migrations:
